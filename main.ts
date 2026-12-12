@@ -13,11 +13,21 @@
 // Local run:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const botDir = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Fail loudly on a malformed list instead of handing the house a bad file:
+// POSTS.json must name 1 to 4 X post addresses, all from the one account.
+const listed = JSON.parse(readFileSync(join(botDir, 'POSTS.json'), 'utf8')) as { posts?: unknown };
+const posts = Array.isArray(listed.posts) ? listed.posts : [];
+const address = /^https:\/\/(x|twitter)\.com\/nurhamdani_96\/status\/\d+$/;
+if (posts.length < 1 || posts.length > 4 || !posts.every((p) => typeof p === 'string' && address.test(p))) {
+  console.error('POSTS.json must list 1 to 4 https://x.com/nurhamdani_96/status/<id> addresses');
+  process.exit(1);
+}
 
 mkdirSync(outputDir, { recursive: true });
 try {
